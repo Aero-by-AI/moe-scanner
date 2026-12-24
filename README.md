@@ -12,9 +12,9 @@
 **moe-scanner** looks inside every expert of a mixture-of-experts model without loading the model. It reads the GGUF file straight from disk, on the CPU, and writes a card for each expert: which words it pushes for, which experts resemble it, how its weights are distributed and how well they would take another quantization. The model file is never written.
 
 <p align="center"><img src="docs/router-keys.svg" alt="Heatmap of router keys: layers 8 to 23 match layers 24 to 39" width="100%"></p>
-<p align="center"><sub>One thing a scan of Qwen3.8 Flash-Next turned up: layers 24 to 39 choose their experts with almost the same keys as the layer 16 places before each of them.</sub></p>
+<p align="center"><sub>A scan of Qwen3.8 Flash-Next: layers 24 to 39 choose their experts with almost the same keys as the layer 16 places before each of them. First reported by <a href="https://github.com/adamczykpiotr/llm-mri">llm-mri</a>, and measured again here.</sub></p>
 
-[What a scan finds](#what-a-scan-finds) · [Quick start](#quick-start) · [Commands](#commands) · [How it works](#how-it-works) · [Limits](#limits)
+[What a scan finds](#what-a-scan-finds) · [Quick start](#quick-start) · [Commands](#commands) · [How it works](#how-it-works) · [Limits](#limits) · [Credits](#credits)
 
 ## Why
 
@@ -132,6 +132,18 @@ python test_moe_scanner.py
 
 Builds a tiny random model with one planted outlier, runs every command on it and checks that the outlier is found.
 </details>
+
+## Credits
+
+The code is our own; no third-party file was copied.
+
+| Here | From | License |
+| --- | --- | --- |
+| The repeated layers of Flash-Next | [adamczykpiotr/llm-mri](https://github.com/adamczykpiotr/llm-mri) reported them first. We measured the router keys again, from the weights in our file. | none declared |
+| `--dist`, `--outliers`, `--quant`, `panel` and the checksum | [Saga-AI-Labs/weight-atlas](https://github.com/Saga-AI-Labs/weight-atlas): the idea only, our own code | AGPL-3.0 |
+| Reading weights as words | a known technique, described in [Analyzing Transformers in Embedding Space](https://arxiv.org/abs/2209.02535) | paper |
+| Decoding the quantized weights | the [`gguf` package](https://github.com/ggml-org/llama.cpp/tree/master/gguf-py) of llama.cpp | MIT |
+| The model scanned here | [Qwen3.8 Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) by Qwen, in the [GGUF by Unsloth](https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF) | qwen-community-1.0 |
 
 ## Related
 
