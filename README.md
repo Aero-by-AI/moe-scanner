@@ -148,6 +148,16 @@ Builds a tiny random model with one planted outlier, runs every command on it an
 | `check` | Recomputes a few experts another way and compares. |
 | Test with a planted outlier | Builds a tiny model with one odd expert and checks that the scanner finds it. |
 
+### The idea behind these tools
+
+Editing the weights of a model in real time, directly in GPU memory while it runs, is the idea by Aero-by-AI that started all of this. It became [live-weights](https://github.com/Aero-by-AI/live-weights). Other ideas of ours in that project:
+
+- **Partial load:** start from a nearly empty model and pull in only the weights you want.
+- **Environment:** a cage where the model studies and edits its own weights.
+- **Tensor names:** the model names its own parts, from what breaks when each one is zeroed.
+- **Pruning by arithmetic:** cut pieces of the model for as long as harder and harder sums stay exact.
+- **The path of a question:** follow each word through the layers, drawn over the weights.
+
 ### From others
 
 The code is our own; no third-party file was copied.
