@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 428" width="1200" height="428" role="img" aria-label="Diagram: from the GGUF file to a card for each expert">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5fd0ff"/></marker></defs>
+<rect width="1200" height="428" rx="18" fill="#0a1226"/>
+<rect x="40" y="140" width="240" height="104" rx="12" fill="#0d1730" stroke="#8fa3cf" stroke-width="1.5"/><text x="58" y="173" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#ffffff">GGUF file on disk</text>
+<text x="58" y="198" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">Read a few experts at a</text>
+<text x="58" y="219" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">time. Never written.</text>
+<rect x="370" y="40" width="370" height="104" rx="12" fill="#0d1730" stroke="#5fd0ff" stroke-width="1.5"/><text x="388" y="73" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#ffffff">What each expert writes</text>
+<text x="388" y="98" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">Main directions of ffn_down_exps, and</text>
+<text x="388" y="119" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">how its weights are distributed.</text>
+<rect x="370" y="162" width="370" height="104" rx="12" fill="#0d1730" stroke="#ffa64d" stroke-width="1.5"/><text x="388" y="195" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#ffffff">Words</text>
+<text x="388" y="220" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">Each direction times the output matrix:</text>
+<text x="388" y="241" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">the tokens it raises and lowers.</text>
+<rect x="370" y="284" width="370" height="104" rx="12" fill="#0d1730" stroke="#c084fc" stroke-width="1.5"/><text x="388" y="317" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#ffffff">Router keys</text>
+<text x="388" y="342" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">Which experts are called by similar</text>
+<text x="388" y="363" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">inputs, inside a layer and across layers.</text>
+<rect x="830" y="140" width="330" height="104" rx="12" fill="#0d1730" stroke="#5fe08a" stroke-width="1.5"/><text x="848" y="173" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18" font-weight="600" fill="#ffffff">A folder of small files</text>
+<text x="848" y="198" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">One card per expert, a table per layer,</text>
+<text x="848" y="219" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#8fa3cf">an image per measure, a list of outliers.</text>
+<line x1="282" y1="180" x2="366" y2="92" stroke="#5fd0ff" stroke-width="2" marker-end="url(#a)"/>
+<line x1="282" y1="192" x2="366" y2="212" stroke="#5fd0ff" stroke-width="2" marker-end="url(#a)"/>
+<line x1="282" y1="205" x2="366" y2="334" stroke="#5fd0ff" stroke-width="2" marker-end="url(#a)"/>
+<line x1="742" y1="92" x2="826" y2="176" stroke="#5fd0ff" stroke-width="2" marker-end="url(#a)"/>
+<line x1="742" y1="212" x2="826" y2="192" stroke="#5fd0ff" stroke-width="2" marker-end="url(#a)"/>
+<line x1="742" y1="334" x2="826" y2="212" stroke="#5fd0ff" stroke-width="2" marker-end="url(#a)"/>
+</svg>
