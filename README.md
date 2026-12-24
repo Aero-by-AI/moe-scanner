@@ -152,10 +152,17 @@ Builds a tiny random model with one planted outlier, runs every command on it an
 
 Editing the weights of a model in real time, directly in GPU memory while it runs, is the idea by Aero-by-AI that started all of this. It became [live-weights](https://github.com/Aero-by-AI/live-weights). Other ideas of ours in that project:
 
-- **Partial load:** start from a nearly empty model and pull in only the weights you want.
+- **Moving layers in real time:** send layers from VRAM to RAM and back while the model stays loaded.
+- **Skeleton:** start the engine from a copy of the model that is almost empty, and pull in only the weights you want.
 - **Environment:** a cage where the model studies and edits its own weights.
-- **Tensor names:** the model names its own parts, from what breaks when each one is zeroed.
+- **A judge made of code:** plain code, not an AI, decides whether an edit made the model better.
+- **Behavior switches:** find the direction of a behavior and turn it on or off.
+- **Answer swap:** change one answer and measure how far the change spreads.
+- **Injection:** put the chosen edits back when the model reloads.
 - **Pruning by arithmetic:** cut pieces of the model for as long as harder and harder sums stay exact.
+- **Tensor names:** the model names its own parts, from what breaks when each one is zeroed.
+- **A map that grows:** every test adds to a map of the model, like charting a brain.
+- **Live activity:** see which parts of the model a question used.
 - **The path of a question:** follow each word through the layers, drawn over the weights.
 
 ### From others
