@@ -165,6 +165,13 @@ Editing the weights of a model in real time, directly in GPU memory while it run
 - **Live activity:** see which parts of the model a question used.
 - **The path of a question:** follow each word through the layers, drawn over the weights.
 
+In progress, not published yet:
+
+- **A language for weights:** a programming language that compiles straight into weight edits, applied while the model is loaded.
+- **Micro-adjustment:** fix a wrong answer with the smallest possible change, at the point where the error starts.
+- **Layer rotation:** turn a whole layer to shorten the way to the answer. An experiment: so far it has not improved the model.
+- **Live region search:** run [Heretic](https://github.com/p-e-w/heretic) (by p-e-w, AGPL-3.0) on a model that is already loaded, to find regions such as emotions. Running it live is our idea; Heretic is not ours.
+
 ### From others
 
 The code is our own; no third-party file was copied.
