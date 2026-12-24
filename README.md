@@ -1,14 +1,68 @@
-# moe-scanner
+<p align="center"><img src="docs/banner.svg" alt="moe-scanner: look inside every expert of a mixture-of-experts model" width="100%"></p>
 
-Look inside every expert of a mixture-of-experts model without loading the model.
+<p align="center">
+<img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-ffa64d">
+<img alt="platform: Linux and Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-3a7bd5">
+<img alt="format: GGUF" src="https://img.shields.io/badge/format-GGUF-5fd0ff">
+<img alt="no GPU needed" src="https://img.shields.io/badge/GPU-not%20needed-5fe08a">
+<img alt="python 3" src="https://img.shields.io/badge/python-3-8fa3cf">
+<a href="https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J"><img alt="donate with PayPal" src="https://img.shields.io/badge/donate-PayPal-0070ba?logo=paypal&logoColor=white"></a>
+</p>
 
-It reads the GGUF file straight from disk, on the CPU, and writes a card for each expert: which words it pushes for, which experts resemble it, how its weights are distributed and how well they would take another quantization. No GPU, no inference engine, and the model file is never written.
+**moe-scanner** looks inside every expert of a mixture-of-experts model without loading the model. It reads the GGUF file straight from disk, on the CPU, and writes a card for each expert: which words it pushes for, which experts resemble it, how its weights are distributed and how well they would take another quantization. The model file is never written.
 
-## Run it
+<p align="center"><img src="docs/router-keys.svg" alt="Heatmap of router keys: layers 8 to 23 match layers 24 to 39" width="100%"></p>
+<p align="center"><sub>One thing a scan of Qwen3.8 Flash-Next turned up: layers 24 to 39 choose their experts with almost the same keys as the layer 16 places before each of them.</sub></p>
 
-Python 3 with numpy, `gguf` and Pillow. Tested on Linux and Windows 11 with Python 3.14; not tested on macOS.
+[What a scan finds](#what-a-scan-finds) · [Quick start](#quick-start) · [Commands](#commands) · [How it works](#how-it-works) · [Limits](#limits)
+
+## Why
+
+A mixture-of-experts model can have tens of thousands of experts, and the file says nothing about any of them. Running the model shows a few at a time. Reading the weights shows all of them.
+
+- **Light:** the pass over the weights of a 111 GB model, with 24,576 experts, took 133 seconds on a 32-thread machine, with a peak of about 0.5 GB per process.
+- **No GPU and no inference engine:** Python, numpy and the file are enough.
+- **Checkable:** `check` recomputes a few experts another way and compares.
+
+## What a scan finds
+
+Everything below comes from one scan of Qwen3.8 Flash-Next (UD-Q4_K_XL, 48 layers, 512 experts per layer).
+
+### Experts with a subject
+
+Each expert writes into the model along many directions, and each direction raises some tokens. For some experts, the tokens of the strongest direction share an obvious subject:
+
+| Layer | Expert | Tokens at one end of its main direction |
+|---|---|---|
+| 46 | 69 | November, October, August, September, March, February |
+| 47 | 282 | lung, liver, stomach, kidney, spinal, intestinal |
+| 41 | 310 | shell, Linux, bash, terminal |
+| 47 | 351 | sibling, sister, brother, cousin, ancestor, father |
+| 47 | 9 | gray, purple, yellow, blue, orange, pink |
+| 47 | 469 | truck, ride, ship, bike, vehicle, boat |
+| 44 | 503 | German, French, English, Italian, Spanish, British |
+
+These were picked by hand because they are easy to read. Repeats of the same word were left out. Even the strongest direction holds only about 1% of what an expert writes, so this is a glimpse of it, not a full description.
+
+### The last layers speak in words
+
+Most experts are not that clear, and in the first layers few are. Near the output, nine out of ten point at some token more sharply than random directions do.
+
+<p align="center"><img src="docs/words-by-layer.svg" alt="Bar chart: share of experts with a clear word signature, by layer" width="100%"></p>
+
+### Experts that stand out
+
+1,694 of the 24,576 experts are far from the pattern of their own layer in at least one of 11 measures (the three quantization measures were not part of this scan). `panel` draws one image per measure, so they show up as dark cells:
+
+<p align="center"><img src="docs/panel.png" alt="Panel made by the program: one row per layer, one cell per expert, coloured by the distance from the layer median" width="100%"></p>
+
+## Quick start
+
+You need Python 3. Tested on Linux and Windows 11 with Python 3.14; not tested on macOS.
 
 ```
+git clone https://github.com/Aero-by-AI/moe-scanner
+cd moe-scanner
 pip install -r requirements.txt
 python moe_scanner.py scan /path/to/MODEL-00001-of-00004.gguf --out scans/my-model
 python moe_scanner.py show scans/my-model
@@ -16,46 +70,74 @@ python moe_scanner.py show scans/my-model
 
 For a split GGUF give any one part; the others are found by name. The scan resumes where it stopped: each finished layer is saved on its own.
 
-On a 32-thread machine, the weights pass over a 111 GB model with 48 layers and 24,576 experts took 133 seconds, with a peak of about 0.5 GB per process. The word signature and the SHA-256 of the files come on top of that. To start small, scan a few layers with `--layers 0,1,2`, or skip the checksum with `--no-hash`.
+The word signature and the SHA-256 of the files take extra time on top of the pass over the weights. To start small, scan a few layers with `--layers 0,1,2`, or skip the checksum with `--no-hash`. `python moe_scanner.py scan --help` lists the options for processes, threads and memory.
 
 ## Commands
 
 | Command | What it gives |
-| --- | --- |
-| `show FOLDER` | one line per layer: rank of the writes, router keys, similarity between experts |
-| `show FOLDER --layer 12 --expert 345` | the card of one expert, with the words at both ends of its main directions |
-| `show FOLDER --outliers 30` | the experts furthest from the pattern of their own layer |
-| `show FOLDER --dist` | how the weights are distributed, per layer |
-| `show FOLDER --quant` | simulated INT8, INT4 and FP8, signal to noise in dB |
-| `panel FOLDER` | one image per measure, layer by expert, in `FOLDER/panels` |
-| `check FOLDER` | recomputes a few experts another way and compares |
-| `check FOLDER --hash` | says whether the model files are still the ones that were scanned |
+|---|---|
+| `show FOLDER` | One line per layer: rank of the writes, router keys, similarity between experts. |
+| `show FOLDER --layer 12 --expert 345` | The card of one expert, with the words at both ends of its main directions. |
+| `show FOLDER --outliers 30` | The experts furthest from the pattern of their own layer. |
+| `show FOLDER --dist` | How the weights are distributed, per layer. |
+| `show FOLDER --quant` | Simulated INT8, INT4 and FP8, signal to noise in dB. |
+| `panel FOLDER` | One image per measure, layer by expert, in `FOLDER/panels`. |
+| `check FOLDER` | Recomputes a few experts another way and compares. |
+| `check FOLDER --hash` | Says whether the model files are still the ones that were scanned. |
 
-`python moe_scanner.py scan --help` lists the options for processes, threads and memory.
+<details>
+<summary><b>What a card looks like</b></summary>
 
-## What it measures
+`python moe_scanner.py show scans/flash-next --layer 46 --expert 69`, with the long lines cut:
+
+```
+layer 46, expert 69 of 512
+  stable rank 112.70, effective rank 519.9, norm 16.428
+  kurtosis 0.321, peak ratio 20.6, row peak 3.93, column peak 3.49, 314.9 per million beyond 4 deviations
+  most similar key: expert 410 (cosine 0.633); 96 keys with cosine above 0.5
+  most similar write: expert 410 (|cos| 0.268); with the key neighbor: |cos| 0.268
+  direction 1 (0.89% of the energy)
+    +  ' November'(22.4)  ' October'(21.9)  ' August'(21.4)  ' September'(21.4)  ' March'(21.0)  ...
+  direction 2 (0.62% of the energy)
+    +  ' Month'(9.9)  'weekday'(9.8)  ' Weekend'(9.7)  ' month'(9.6)  ' week'(9.3)  ...
+    -  ' Oct'(-14.6)  ' Sept'(-13.2)  ' Aug'(-12.7)  'Oct'(-12.7)  ' Nov'(-12.4)  ...
+```
+
+The number after each token is how far it sits from the average token, in standard deviations.
+</details>
+
+## How it works
+
+<p align="center"><img src="docs/how-it-works.svg" alt="Diagram: from the GGUF file to a card for each expert" width="100%"></p>
 
 - **What an expert writes.** The matrix that writes back into the model (`ffn_down_exps`) is reduced to its main directions. A low stable rank means the expert writes mostly in a few directions.
 - **Words.** Each main direction is multiplied by the output matrix, which gives the tokens it raises and the tokens it lowers. Which end is "+" is arbitrary.
 - **Router keys.** Cosine between the keys that choose the experts (`ffn_gate_inp`), and whether experts with similar keys also write in similar directions.
-- **Outliers.** Distance from the median of the layer, in robust deviations (median absolute deviation).
+- **Outliers.** Distance from the median of the layer, in robust deviations (median absolute deviation). The count above uses more than 6.
 - **Another quantization.** Signal to noise if the weights in the file were rounded to INT8, INT4 or FP8.
 
-## What it does not tell you
+## Limits
 
-- The words assume the write goes straight to the output matrix. Everything the later layers do to it is ignored, so read them as a hint, not as what the expert does.
-- An outlier is unusual, not necessarily important. Nothing here is run through the model.
-- The quantization numbers start from the weights already in the file. They do not measure the damage of the quantization the file already has.
+- **Words are a hint, not what the expert does.** They assume the write goes straight to the output matrix, and ignore everything the later layers do to it.
+- **Unusual is not the same as important.** Nothing here is run through the model.
+- **The quantization numbers start from the weights already in the file.** They do not measure the damage of the quantization the file already has.
+- **Dense models** also go through the scan, but each layer counts as a single expert, so the comparisons between experts and the images are left out.
 
-Dense models also go through the scan: each layer then counts as a single expert, so the comparisons between experts and the images are left out.
-
-## Test
+<details>
+<summary><b>Run the test</b></summary>
 
 ```
 python test_moe_scanner.py
 ```
 
 Builds a tiny random model with one planted outlier, runs every command on it and checks that the outlier is found.
+</details>
+
+## Related
+
+- [live-weights](https://github.com/Aero-by-AI/live-weights): edit the weights of a model while it is running.
+- [weight-shapes](https://github.com/Aero-by-AI/weight-shapes): see the weights of a model as shapes.
+- [weight-edits](https://github.com/Aero-by-AI/weight-edits): the editing methods as a small numpy library.
 
 ## Support this project
 
