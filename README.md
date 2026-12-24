@@ -135,6 +135,21 @@ Builds a tiny random model with one planted outlier, runs every command on it an
 
 ## Credits
 
+### Made by Aero-by-AI
+
+**moe-scanner** is created and maintained by [Aero-by-AI](https://github.com/Aero-by-AI). These parts are our own work:
+
+| Tool | What it does |
+| --- | --- |
+| Scanner | Goes through every expert of a GGUF model straight from disk, and resumes where it stopped. |
+| Expert card | One card per expert: words, most similar experts, and its place in the layer. |
+| Words by layer | Compares the words of each expert with random directions, to tell a clear signature from chance. |
+| Router and write, side by side | Checks whether experts with similar keys also write in similar directions. |
+| `check` | Recomputes a few experts another way and compares. |
+| Test with a planted outlier | Builds a tiny model with one odd expert and checks that the scanner finds it. |
+
+### From others
+
 The code is our own; no third-party file was copied.
 
 | Here | From | License |
@@ -145,7 +160,7 @@ The code is our own; no third-party file was copied.
 | Decoding the quantized weights | the [`gguf` package](https://github.com/ggml-org/llama.cpp/tree/master/gguf-py) of llama.cpp | MIT |
 | The model scanned here | [Qwen3.8 Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) by Qwen, in the [GGUF by Unsloth](https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF) | qwen-community-1.0 |
 
-## Related
+## Other tools by Aero-by-AI
 
 - [live-weights](https://github.com/Aero-by-AI/live-weights): edit the weights of a model while it is running.
 - [weight-shapes](https://github.com/Aero-by-AI/weight-shapes): see the weights of a model as shapes.
