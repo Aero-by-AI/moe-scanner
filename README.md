@@ -7,6 +7,7 @@
 <img alt="no GPU needed" src="https://img.shields.io/badge/GPU-not%20needed-5fe08a">
 <img alt="python 3" src="https://img.shields.io/badge/python-3-8fa3cf">
 <a href="https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J"><img alt="donate with PayPal" src="https://img.shields.io/badge/donate-PayPal-0070ba?logo=paypal&logoColor=white"></a>
+<a href="https://discord.gg/Xqzf6Md7jb"><img alt="chat on Discord" src="https://img.shields.io/badge/chat-Discord-5865f2?logo=discord&logoColor=white"></a>
 </p>
 
 **moe-scanner** looks inside every expert of a mixture-of-experts model without loading the model. It reads the GGUF file straight from disk, on the CPU, and writes a card for each expert: which words it pushes for, which experts resemble it, how its weights are distributed and how well they would take another quantization. The model file is never written.
@@ -189,6 +190,10 @@ The code is our own; no third-party file was copied.
 - [live-weights](https://github.com/Aero-by-AI/live-weights): edit the weights of a model while it is running.
 - [weight-shapes](https://github.com/Aero-by-AI/weight-shapes): see the weights of a model as shapes.
 - [weight-edits](https://github.com/Aero-by-AI/weight-edits): the editing methods as a small numpy library.
+
+## Community
+
+Questions, results and ideas are welcome on the [Live weights Discord](https://discord.gg/Xqzf6Md7jb).
 
 ## Support this project
 
