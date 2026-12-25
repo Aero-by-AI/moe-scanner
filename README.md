@@ -209,3 +209,5 @@ Send more than 0.000005 BTC: smaller amounts may not be credited.
 ```
 0x4b8c1866b75fa5ce2c740e8a3137169c208a47a1
 ```
+
+Send more than 0.01 USDT: smaller amounts may not be credited.
