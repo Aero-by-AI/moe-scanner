@@ -195,3 +195,11 @@ The code is our own; no third-party file was copied.
 Help me improve my lab, my experiments and these tools. Every donation goes to equipment, RAM and the electricity bill.
 
 [![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=W2V4UD4SEXW6J)
+
+**Bitcoin (BTC), Bitcoin network only:**
+
+```
+16RsnRRLSuAVhqcXRdu5DExvowZJoKYmBg
+```
+
+Send more than 0.000005 BTC: smaller amounts may not be credited.
