@@ -31,6 +31,7 @@ Usage:
                                                 [--directions 3] [--tokens 20] [--layers 0,1,2] [--redo] [--no-hash]
   moe_scanner.py show FOLDER                         table per layer
   moe_scanner.py show FOLDER --layer 12 --expert 345 card of one expert
+  moe_scanner.py show FOLDER --word " July"          experts that have a word among their most written ones
   moe_scanner.py show FOLDER --dist                  weight distribution per layer
   moe_scanner.py show FOLDER --outliers [30]         experts furthest from the pattern of their own layer
   moe_scanner.py show FOLDER --quant                 signal/noise of the simulated quantization per layer
@@ -687,8 +688,35 @@ def _outliers(folder, layers, n):
     print('per layer: ' + ', '.join('%d:%d' % (L, by_layer[L]) for L in sorted(by_layer)))
 
 
+def _word(folder, layers, text):
+    """The reverse of the card: which experts have this token in the lists of their main directions. text = exact token or its number."""
+    p = os.path.join(folder, 'tokens.json')
+    if not os.path.exists(p):
+        raise SystemExit('this scan has no tokens.json: the file has no vocabulary')
+    tok = json.load(_open(p))
+    ids = [i for i, x in enumerate(tok) if x == text]
+    if not ids and text.isdecimal() and int(text) < len(tok):
+        ids = [int(text)]
+    if not ids:
+        near = [x for x in tok if x.strip().lower() == text.strip().lower()][:8]
+        raise SystemExit('no token is exactly %r%s' % (text, '; did you mean ' + ', '.join(map(repr, near)) if near else ''))
+    hits = []
+    for L in layers:
+        if os.path.exists(_file(folder, 'lexicon', L)):
+            lx = np.load(_file(folder, 'lexicon', L))
+            for pole in ('pos', 'neg'):
+                m = lx[pole]
+                hits += [(int(i) + 1, L, int(e), int(k) + 1, '+' if pole == 'pos' else '-', [tok[x] for x in m[e][k][:8]])
+                         for e, k, i in np.argwhere(np.isin(m, ids))]
+    print('%s: token %s, in %d lists' % (', '.join(repr(tok[i]) for i in ids[:1]), ', '.join(map(str, ids)), len(hits)))
+    for place, L, e, k, pole, words in sorted(hits, key=lambda x: (x[3], x[0], x[1], x[2])):
+        print('  layer %2d expert %3d direction %d%s place %2d: %s' % (L, e, k, pole, place, '  '.join(map(repr, words))))
+
+
 def cmd_show(a):
     ind = json.load(_open(os.path.join(a.folder, 'index.json')))
+    if a.word is not None:
+        return _word(a.folder, ind['layers'], a.word)
     if a.outliers:
         return _outliers(a.folder, ind['layers'], a.outliers)
     if a.dist:
@@ -992,6 +1020,7 @@ def main():
     w.add_argument('folder')
     w.add_argument('--layer', type=int)
     w.add_argument('--expert', type=int)
+    w.add_argument('--word', help='experts that have this word among the most written ones: the exact token, with its space, or its number')
     w.add_argument('--dist', action='store_true', help='weight distribution table per layer')
     w.add_argument('--quant', action='store_true', help='signal/noise of the simulated quantization per layer')
     w.add_argument('--outliers', type=int, nargs='?', const=30, default=0, help='experts furthest from the pattern of the layer')

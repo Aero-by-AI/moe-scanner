@@ -12,8 +12,8 @@
 
 **moe-scanner** looks inside every expert of a mixture-of-experts model without loading the model. It reads the GGUF file straight from disk, on the CPU, and writes a card for each expert: which words it pushes for, which experts resemble it, how its weights are distributed and how well they would take another quantization. The model file is never written.
 
-<p align="center"><img src="docs/router-keys.svg" alt="Heatmap of router keys: layers 8 to 23 match layers 24 to 39" width="100%"></p>
-<p align="center"><sub>A scan of Qwen3.8 Flash-Next: layers 24 to 39 choose their experts with almost the same keys as the layer 16 places before each of them. First reported by <a href="https://github.com/adamczykpiotr/llm-mri">llm-mri</a>, and measured again here.</sub></p>
+<p align="center"><img src="docs/words-by-layer.svg" alt="Bar chart: share of experts of Qwen4-35B-A3B with a clear word signature, by layer" width="100%"></p>
+<p align="center"><sub>A scan of Qwen4-35B-A3B: in the first layers few experts point at a clear word, near the output more than three out of four do.</sub></p>
 
 [What a scan finds](#what-a-scan-finds) · [Quick start](#quick-start) · [Commands](#commands) · [How it works](#how-it-works) · [Limits](#limits) · [Credits](#credits)
 
@@ -21,13 +21,13 @@
 
 A mixture-of-experts model can have tens of thousands of experts, and the file says nothing about any of them. Running the model shows a few at a time. Reading the weights shows all of them.
 
-- **Light:** the pass over the weights of a 111 GB model, with 24,576 experts, took 133 seconds on a 32-thread machine, with a peak of about 0.5 GB per process.
+- **Light:** a 49 GB model with 10,240 experts took 5 minutes on a 32-thread machine, words and simulated quantization included, checksum not, with a peak of about 0.9 GB per process.
 - **No GPU and no inference engine:** Python, numpy and the file are enough.
 - **Checkable:** `check` recomputes a few experts another way and compares.
 
 ## What a scan finds
 
-Everything below comes from one scan of Qwen3.8 Flash-Next (UD-Q4_K_XL, 48 layers, 512 experts per layer).
+Everything below comes from one scan of Qwen4-35B-A3B (Q8_0, 40 layers, 256 experts per layer).
 
 ### Experts with a subject
 
@@ -35,27 +35,42 @@ Each expert writes into the model along many directions, and each direction rais
 
 | Layer | Expert | Tokens at one end of its main direction |
 |---|---|---|
-| 46 | 69 | November, October, August, September, March, February |
-| 47 | 282 | lung, liver, stomach, kidney, spinal, intestinal |
-| 41 | 310 | shell, Linux, bash, terminal |
-| 47 | 351 | sibling, sister, brother, cousin, ancestor, father |
-| 47 | 9 | gray, purple, yellow, blue, orange, pink |
-| 47 | 469 | truck, ride, ship, bike, vehicle, boat |
-| 44 | 503 | German, French, English, Italian, Spanish, British |
+| 31 | 148 | yellow, blue, green, purple, grey, orange |
+| 35 | 234 | July, March, April, October, September, February |
+| 39 | 217 | Swedish, Indonesian, Danish, Romanian, Norwegian, Finnish |
+| 29 | 229 | Europe, Canada, Australia, England, Germany, France |
+| 36 | 67 | oxygen, sulfur, hydrogen, magnesium, chlorine, zinc |
+| 37 | 235 | eye, bone, skin, heart, knee, shoulder |
+| 37 | 148 | four, seven, thirteen, eight, six, twelve |
 
-These were picked by hand because they are easy to read. Repeats of the same word were left out. Even the strongest direction holds only about 1% of what an expert writes, so this is a glimpse of it, not a full description.
+These were picked by hand because they are easy to read. Repeats of the same word and tokens off the subject were left out. Even the strongest direction holds only about 1% of what an expert writes, so this is a glimpse of it, not a full description.
+
+### Who writes a word
+
+The other way around: give a word and get the experts that push for it. ` July` is in 19 lists, and in layer 31 one expert holds the same month in several languages:
+
+```
+python moe_scanner.py show scans/qwen4 --word " July"
+
+  layer 35 expert 234 direction 1+ place  1: ' July'  ' March'  ' April'  ' October'  ' September'  ...
+  layer 31 expert 100 direction 2- place  1: ' July'  '七月'  'July'  ' julho'  ' seven'  '7'  ' июля'  '七'
+```
 
 ### The last layers speak in words
 
-Most experts are not that clear, and in the first layers few are. Near the output, nine out of ten point at some token more sharply than random directions do.
-
-<p align="center"><img src="docs/words-by-layer.svg" alt="Bar chart: share of experts with a clear word signature, by layer" width="100%"></p>
+Most experts are not that clear, and in the first layers few are. From layer 32 on, more than three out of four point at some token more sharply than random directions do (the chart at the top).
 
 ### Experts that stand out
 
-1,694 of the 24,576 experts are far from the pattern of their own layer in at least one of 11 measures (the three quantization measures were not part of this scan). `panel` draws one image per measure, so they show up as dark cells:
+559 of the 10,240 experts are far from the pattern of their own layer in at least one of 14 measures. `panel` draws one image per measure, so they show up as dark cells:
 
 <p align="center"><img src="docs/panel.png" alt="Panel made by the program: one row per layer, one cell per expert, coloured by the distance from the layer median" width="100%"></p>
+
+### Layers that repeat
+
+`show` also compares the router keys of different layers. In Qwen4 only neighboring layers look alike (at most 0.56 median cosine, layers 22 and 23). An earlier scan, of Qwen3.8 Flash-Next, found something else: layers 24 to 39 choose their experts with almost the same keys as the layer 16 places before each of them. [llm-mri](https://github.com/adamczykpiotr/llm-mri) reported it first; we measured it again, on a copy of the model abliterated by Huihui.ai.
+
+<p align="center"><img src="docs/router-keys.svg" alt="Heatmap of router keys of Qwen3.8 Flash-Next: layers 8 to 23 match layers 24 to 39" width="100%"></p>
 
 ## Quick start
 
@@ -79,6 +94,7 @@ The word signature and the SHA-256 of the files take extra time on top of the pa
 |---|---|
 | `show FOLDER` | One line per layer: rank of the writes, router keys, similarity between experts. |
 | `show FOLDER --layer 12 --expert 345` | The card of one expert, with the words at both ends of its main directions. |
+| `show FOLDER --word " July"` | The experts that have a word among the most written ones: the exact token, with its space, or its number. |
 | `show FOLDER --outliers 30` | The experts furthest from the pattern of their own layer. |
 | `show FOLDER --dist` | How the weights are distributed, per layer. |
 | `show FOLDER --quant` | Simulated INT8, INT4 and FP8, signal to noise in dB. |
@@ -89,19 +105,20 @@ The word signature and the SHA-256 of the files take extra time on top of the pa
 <details>
 <summary><b>What a card looks like</b></summary>
 
-`python moe_scanner.py show scans/flash-next --layer 46 --expert 69`, with the long lines cut:
+`python moe_scanner.py show scans/qwen4 --layer 35 --expert 234`, with the long lines cut:
 
 ```
-layer 46, expert 69 of 512
-  stable rank 112.70, effective rank 519.9, norm 16.428
-  kurtosis 0.321, peak ratio 20.6, row peak 3.93, column peak 3.49, 314.9 per million beyond 4 deviations
-  most similar key: expert 410 (cosine 0.633); 96 keys with cosine above 0.5
-  most similar write: expert 410 (|cos| 0.268); with the key neighbor: |cos| 0.268
-  direction 1 (0.89% of the energy)
-    +  ' November'(22.4)  ' October'(21.9)  ' August'(21.4)  ' September'(21.4)  ' March'(21.0)  ...
-  direction 2 (0.62% of the energy)
-    +  ' Month'(9.9)  'weekday'(9.8)  ' Weekend'(9.7)  ' month'(9.6)  ' week'(9.3)  ...
-    -  ' Oct'(-14.6)  ' Sept'(-13.2)  ' Aug'(-12.7)  'Oct'(-12.7)  ' Nov'(-12.4)  ...
+layer 35, expert 234 of 256
+  stable rank 84.34, effective rank 386.2, norm 27.724
+  kurtosis 0.841, peak ratio 22.3, row peak 4.10, column peak 3.30, 884.1 per million beyond 4 deviations
+  signal/noise if quantized again: INT8 41.57 dB, INT4 17.69 dB, FP8 31.53 dB
+  most similar key: expert 248 (cosine 0.635); 133 keys with cosine above 0.5
+  most similar write: expert 39 (|cos| 0.104); with the key neighbor: |cos| 0.080
+  direction 1 (1.19% of the energy)
+    +  ' July'(23.3)  ' March'(22.9)  ' April'(22.9)  ' October'(22.5)  ' September'(22.5)  ...
+  direction 2 (0.85% of the energy)
+    +  ' '(13.9)  '1'(9.0)  '7'(7.6)  '8'(7.5)  '3'(7.0)  '9'(6.9)  ...
+    -  ' December'(-9.7)  'December'(-9.3)  ' October'(-9.2)  ' November'(-8.9)  ...
 ```
 
 The number after each token is how far it sits from the average token, in standard deviations.
@@ -143,6 +160,7 @@ Builds a tiny random model with one planted outlier, runs every command on it an
 | Tool | What it does |
 | --- | --- |
 | Scanner | Goes through every expert of a GGUF model straight from disk, and resumes where it stopped. |
+| Who writes a word | Give a token and get every expert that has it among its most written ones. |
 | Expert card | One card per expert: words, most similar experts, and its place in the layer. |
 | Words by layer | Compares the words of each expert with random directions, to tell a clear signature from chance. |
 | Router and write, side by side | Checks whether experts with similar keys also write in similar directions. |
@@ -151,25 +169,24 @@ Builds a tiny random model with one planted outlier, runs every command on it an
 
 ### The idea behind these tools
 
-Editing the weights of a model in real time, directly in GPU memory while it runs, is the idea by Aero-by-AI that started all of this. It became [live-weights](https://github.com/Aero-by-AI/live-weights). Other ideas of ours in that project:
+Editing the weights of a model in real time, directly in GPU memory while it runs, is the idea by Aero-by-AI that started all of this. It became [live-weights](https://github.com/Aero-by-AI/live-weights). Other ideas of ours in that project, with the name each one has there:
 
-- **Moving layers in real time:** send layers from VRAM to RAM and back while the model stays loaded.
-- **Skeleton:** start the engine from a copy of the model that is almost empty, and pull in only the weights you want.
-- **Environment:** a cage where the model studies and edits its own weights.
-- **A judge made of code:** plain code, not an AI, decides whether an edit made the model better.
-- **Behavior switches:** find the direction of a behavior and turn it on or off.
-- **Answer swap:** change one answer and measure how far the change spreads.
-- **Injection:** put the chosen edits back when the model reloads.
-- **Pruning by arithmetic:** cut pieces of the model for as long as harder and harder sums stay exact.
+- **Partial load:** send layers from VRAM to RAM and back while the model stays loaded, or start the engine from a skeleton, a copy of the model that is almost empty, and pull in only the weights you want.
+- **Agent sandbox:** a closed place where the model studies and edits its own weights.
+- **Validation:** plain code, not an AI, decides whether an edit made the model better.
+- **Pulse:** fix a wrong answer with the smallest change it can find, starting where touching the model helps most.
+- **Steering directions:** find the direction of a behavior and turn it on or off.
+- **Targeted answer edit:** change one answer and measure how far the change spreads.
+- **Persistent edits:** put the chosen edits back when the model reloads.
+- **Expert pruning:** cut pieces of the model for as long as harder and harder sums stay exact.
 - **Tensor names:** the model names its own parts, from what breaks when each one is zeroed.
-- **A map that grows:** every test adds to a map of the model, like charting a brain.
-- **Live activity:** see which parts of the model a question used.
-- **The path of a question:** follow each word through the layers, drawn over the weights.
+- **State map:** every test adds to a map of the model, like charting a brain.
+- **Activation trace:** follow each word through the layers and see which parts of the model a question used.
+- **Debugger:** stop a running model at a layer, look at its state, change it and let it go on.
 
 In progress, not published yet:
 
 - **A language for weights:** a programming language that compiles straight into weight edits, applied while the model is loaded.
-- **Micro-adjustment:** fix a wrong answer with the smallest possible change, at the point where the error starts.
 - **Layer rotation:** turn a whole layer to shorten the way to the answer. An experiment: so far it has not improved the model.
 - **Live region search:** run [Heretic](https://github.com/p-e-w/heretic) (by p-e-w, AGPL-3.0) on a model that is already loaded, to find regions such as emotions. Running it live is our idea; Heretic is not ours.
 
@@ -183,13 +200,15 @@ The code is our own; no third-party file was copied.
 | `--dist`, `--outliers`, `--quant`, `panel` and the checksum | [Saga-AI-Labs/weight-atlas](https://github.com/Saga-AI-Labs/weight-atlas): the idea only, our own code | AGPL-3.0 |
 | Reading weights as words | a known technique, described in [Analyzing Transformers in Embedding Space](https://arxiv.org/abs/2209.02535) | paper |
 | Decoding the quantized weights | the [`gguf` package](https://github.com/ggml-org/llama.cpp/tree/master/gguf-py) of llama.cpp | MIT |
-| The model scanned here | [Qwen3.8 Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) by Qwen, in the [GGUF by Unsloth](https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF) | qwen-community-1.0 |
+| The model scanned here | [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) by Qwen, converted to GGUF | Apache-2.0 |
+| The earlier scan | [Qwen3.8 Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) by Qwen, in the [GGUF by Unsloth](https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF), altered by [Huihui.ai](https://huggingface.co/huihui-ai) (abliterated) | qwen-community-1.0 |
 
 ## Other tools by Aero-by-AI
 
 - [live-weights](https://github.com/Aero-by-AI/live-weights): edit the weights of a model while it is running.
 - [weight-shapes](https://github.com/Aero-by-AI/weight-shapes): see the weights of a model as shapes.
 - [weight-edits](https://github.com/Aero-by-AI/weight-edits): the editing methods as a small numpy library.
+- [model-inspection](https://github.com/Aero-by-AI/model-inspection): read everything a GGUF file says about a model, and compare two files.
 
 ## Community
 

@@ -57,6 +57,11 @@ class EndToEnd(unittest.TestCase):
                 self.assertEqual(int(z['stable'].argmin()), 5)              # the planted expert has the lowest stable rank
             for extra in ([], ['--dist'], ['--quant'], ['--outliers'], ['--layer', '1', '--expert', '5']):
                 self.assertTrue(self.run_cli('show', out, *extra).strip())
+            with np.load(os.path.join(out, 'lexicon_01.npz')) as z:
+                top = int(z['pos'][5][0][0])                                # what the planted expert writes most
+            found = self.run_cli('show', out, '--word', 't%d' % top)
+            self.assertIn('layer  1 expert   5 direction 1+ place  1', found)
+            self.assertEqual(found, self.run_cli('show', out, '--word', str(top)))
             self.assertIn('panels in', self.run_cli('panel', out))
             checked = self.run_cli('check', out, '--n', '4')
             self.assertIn('worst share of different tokens 0%', checked)
