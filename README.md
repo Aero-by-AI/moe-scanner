@@ -210,6 +210,12 @@ The code is our own; no third-party file was copied.
 - [weight-edits](https://github.com/Aero-by-AI/weight-edits): the editing methods as a small numpy library.
 - [model-inspection](https://github.com/Aero-by-AI/model-inspection): read everything a GGUF file says about a model, and compare two files.
 
+## Updates
+
+- **27 Dec 2026:** License changed to MIT. Fixed: a matrix with no energy has rank zero and no write direction.
+- **26 Dec 2026:** Search by word, and a new scan of Qwen4.
+- **24 Dec 2026:** First public version.
+
 ## Community
 
 Questions, results and ideas are welcome on the [Live weights Discord](https://discord.gg/Xqzf6Md7jb).
