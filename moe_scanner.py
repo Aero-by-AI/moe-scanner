@@ -195,8 +195,11 @@ def spectrum(D, k):
     U = np.ascontiguousarray(U.transpose(0, 2, 1))                   # (c, k, d)
     top = np.take_along_axis(U, np.abs(U).argmax(2)[:, :, None], 2)
     U *= np.where(top < 0, -1.0, 1.0).astype(U.dtype)              # fixed sign: the largest component is positive
-    return {'norm': np.sqrt(fro2).astype(np.float32), 'stable': (fro2 / np.maximum(lam[:, 0], 1e-30)).astype(np.float32),
-            'effective': np.exp(H).astype(np.float32), 'energy': e8, 'u': U}
+    empty = lam[:, 0] <= 0                                           # matrix with no energy: no direction, the ranks are 0
+    U[empty] = 0.0                                                   # and no write direction either, in both orientations
+    return {'norm': np.where(empty, 0.0, np.sqrt(fro2)).astype(np.float32),
+            'stable': np.where(empty, 0.0, fro2 / np.maximum(lam[:, 0], 1e-30)).astype(np.float32),
+            'effective': np.where(empty, 0.0, np.exp(H)).astype(np.float32), 'energy': e8, 'u': U}
 
 
 def dist(D):

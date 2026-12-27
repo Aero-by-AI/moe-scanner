@@ -69,5 +69,19 @@ class EndToEnd(unittest.TestCase):
             self.run_cli('scan', model, '--out', out)                       # resumes: nothing left to do
 
 
+class ZeroMatrix(unittest.TestCase):
+    def test_a_matrix_with_no_energy_has_rank_zero_and_no_direction(self):
+        import moe_scanner
+        for d, m in ((2, 3), (3, 2), (3, 3)):
+            z = moe_scanner.spectrum(np.zeros((1, d, m), np.float32), 1)
+            self.assertEqual([float(z[q][0]) for q in ('norm', 'stable', 'effective')], [0.0, 0.0, 0.0])
+            self.assertFalse(z['u'].any())
+        x = np.random.default_rng(1).normal(size=(2, 5, 3)).astype(np.float32)
+        x[1] = 0
+        z = moe_scanner.spectrum(x, 1)
+        self.assertGreater(float(z['stable'][0]), 1.0)
+        self.assertEqual(float(z['stable'][1]), 0.0)
+
+
 if __name__ == '__main__':
     unittest.main()
