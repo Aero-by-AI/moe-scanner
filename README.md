@@ -209,6 +209,11 @@ The code is our own; no third-party file was copied.
 - [weight-shapes](https://github.com/Aero-by-AI/weight-shapes): see the weights of a model as shapes.
 - [weight-edits](https://github.com/Aero-by-AI/weight-edits): the editing methods as a small numpy library.
 - [model-inspection](https://github.com/Aero-by-AI/model-inspection): read everything a GGUF file says about a model, and compare two files.
+- [model-debugger](https://github.com/Aero-by-AI/model-debugger): breakpoints for a language model that is already running.
+- [partial-load](https://github.com/Aero-by-AI/partial-load): decide how much of a model is really loaded, while it runs.
+- [eval-mutation](https://github.com/Aero-by-AI/eval-mutation): test your tests by damaging the model on purpose.
+- [gguf-diff](https://github.com/Aero-by-AI/gguf-diff): what changed between two GGUF files, tensor by tensor.
+- [Learn AI](https://github.com/Aero-by-AI/Didactic-AI-Tools-Learn-AI): learn how a model works inside, with interactive 3D pages.
 
 ## Updates
 
@@ -249,3 +254,7 @@ TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
 ```
 
 Send more than 0.01 USDT: smaller amounts may not be credited.
+
+## License
+
+[MIT](LICENSE). Copyright (C) 2026 Aero-by-AI.
